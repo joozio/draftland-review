@@ -139,18 +139,16 @@ def send(args):
     # A lost reply keeps its ID, so trying again never makes a second draft.
     draft = next((d for d in kept() if d.get('code') == code and not d.get('key')), None) or {
         'id': str(uuid.uuid4()), 'token': secrets.token_hex(32), 'made': time.time(), 'code': code, 'title': title, 'seen': 0}
-    draft['lang'] = args.lang
+    # Saved before the upload starts: if this is cut off halfway, the next try knows the draft may already be there.
+    before, draft['tried'], draft['lang'] = draft.get('tried'), True, args.lang
     store(draft)
     try:
         draft['key'] = call('POST', '/api/agent-drafts', body={'id': draft['id'], 'token': draft['token'], 'title': title, 'text': text})['key']
     except Refused as error:
-        if 400 <= error.status < 500 and not draft.get('tried'):  # Draftland answered no.
+        if 400 <= error.status < 500 and not before:  # Draftland answered no.
             (HOME / (draft['id'] + '.json')).unlink()
             raise Refused(str(error) + ' Nothing was uploaded.', error.status) from None
-        # No answer, or a server error: the draft may exist, so its ID stays and the next try can't make a second one.
-        draft['tried'] = True
-        store(draft)
-        raise
+        raise  # No answer, or a server error: the draft may exist, so its ID stays and the next try can't make a second one.
     draft.pop('tried', None)
     store(draft)
     print(json.dumps({'uploaded': True, 'id': draft['id'], 'title': title, 'link': link(draft)}, ensure_ascii=False, indent=2))

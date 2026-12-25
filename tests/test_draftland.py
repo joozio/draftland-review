@@ -17,6 +17,9 @@ class Stub(BaseHTTPRequestHandler):
     def answer(self):
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         self.server.seen.append((self.command, self.path, dict(self.headers), json.loads(body) if body else None))
+        if self.server.hold:  # The upload arrived and the script is stopped before any reply.
+            self.server.hold.set()
+            return self.connection.close()
         status, value = self.server.replies.pop(0)
         if status is None:  # The reply is lost on the way.
             return self.connection.close()
@@ -38,7 +41,7 @@ class Script(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.home = Path(temp.name)
         self.server = HTTPServer(('127.0.0.1', 0), Stub)
-        self.server.seen, self.server.replies = [], []
+        self.server.seen, self.server.replies, self.server.hold = [], [], None
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -110,6 +113,19 @@ class Script(unittest.TestCase):
         self.assertEqual(self.send('--yes', code)[0], 0)
         self.assertEqual(len({s[3]['id'] for s in self.server.seen}), 1)
         self.assertNotIn('First paragraph', self.files()[0].read_text(encoding='utf-8'))
+
+    def test_an_upload_cut_off_halfway_is_not_forgotten(self):
+        code = json.loads(self.send()[1])['code']
+        self.server.hold = threading.Event()
+        cut = subprocess.Popen([sys.executable, str(SCRIPT), 'send', '--title', 'A title', '--file', str(self.draft), '--yes', code],
+                               env={'HOME': str(self.home), 'PATH': os.environ['PATH'], 'DRAFTLAND_URL': f'http://127.0.0.1:{self.server.server_port}'})
+        self.assertTrue(self.server.hold.wait(20))
+        cut.kill(); cut.wait()
+        self.server.hold = None
+        self.server.replies += [(429, {'error': 'Too many requests.'}), (200, {'id': 'x', 'key': KEY})]
+        self.assertEqual(self.send('--yes', code), (1, '', 'Too many requests.\n'))
+        self.assertEqual(self.send('--yes', code)[0], 0)
+        self.assertEqual((len({s[3]['id'] for s in self.server.seen}), len(self.files())), (1, 1))
 
     def test_wait_ends_with_the_text_and_the_notes(self):
         made = self.sent()
