@@ -4,6 +4,8 @@ Your agent wrote something. You open one link on your phone, change what you wan
 
 Use it for anything people will read: a launch post, a proposal, release notes, a long email, a spec.
 
+![Claude Code asks before it uploads a draft, the draft is edited in a phone browser, and the agent carries on with the returned version](docs/draftland-agent-review.gif)
+
 ## Install
 
 It's one skill and one Python script that uses only the standard library (Python 3.9 or later). You can read the code first.
