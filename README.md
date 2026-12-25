@@ -1,4 +1,4 @@
-# Draftland for Claude Code
+# Draftland for Claude Code, Codex and OpenCode
 
 Your agent wrote something. You open one link on your phone, change what you want, ask others if you like, and the agent carries on with your version.
 
@@ -6,7 +6,9 @@ Use it for anything people will read: a launch post, a proposal, release notes, 
 
 ## Install
 
-In a Claude Code session:
+It's one skill and one Python script that uses only the standard library (Python 3.9 or later). You can read the code first.
+
+**Claude Code,** in a session:
 
 ```text
 /plugin install draftland --marketplace joozio/draftland-review
@@ -14,7 +16,13 @@ In a Claude Code session:
 
 This needs Claude Code 2.1.275 or later. If it asks you to add the marketplace, press `y`. If it asks where to install, press Enter for "Install for you".
 
-You can read the code first. It's one skill and one Python script that uses only the standard library (Python 3.9 or later).
+**Codex and OpenCode,** in a terminal:
+
+```sh
+git clone https://github.com/joozio/draftland-review ~/.agents/skills/draftland-review
+```
+
+Then start a new session. Codex may ask for permission to use the network when it uploads your draft.
 
 ## Use it
 
@@ -22,14 +30,14 @@ Ask in your own words:
 
 > Send this draft for review in Draftland.
 
-Or type `/draftland:review`.
+In Claude Code you can also type `/draftland:review`.
 
 1. **The agent asks first.** It tells you what it will upload and waits for your yes, every time.
 2. **You get one link.** Open it on your phone or computer. You don't need an account.
 3. **You review.** Edit the text yourself, or press Share and invite others. Each person's notes become their own version beside the original, and you pick what goes in.
-4. **You press "Send back to your agent".** The agent is waiting for that. It reads your final text and carries on.
+4. **You press "Send back to your agent".** Claude Code waits for that and carries on by itself. Codex and OpenCode don't wait, so tell them: "My Draftland review is done." Either way, the agent reads your final text and all the notes.
 
-If the agent has stopped waiting, tell it: "My Draftland review is done."
+Claude Code stops waiting after 2 hours. After that, tell it the same sentence.
 
 ## What the agent can do
 
@@ -46,7 +54,7 @@ Notes come from other people, so the skill tells the agent to treat them as info
 
 - **Sent:** the title and the text you approved, to `https://usedraftland.com`. Nothing else from your conversation or your files.
 - **Added by the script:** its name and version (`draftland-review/1.0.0`) on every request, and a random ID and key it makes for each draft. To check for the result and read it, it sends that ID and the read key Draftland gave it.
-- **While waiting:** the script asks the same address every 30 seconds whether you've sent the draft back. It stops after 2 hours.
+- **While waiting (Claude Code only):** the script asks the same address every 30 seconds whether you've sent the draft back. It stops after 2 hours.
 - **On your computer:** the script keeps one file for each draft under `~/.draftland/reviews/`, readable only by you. It holds the title, the review link, the read key, the language, the time, a short code made from the title and text, and a count of the times you've sent the draft back. It never holds the text. The script connects to no other service.
 - **On our server:** the draft is stored in Frankfurt, Germany, on storage our hosting provider encrypts. Draftland doesn't add its own encryption yet. Anyone who has the link can read it, so don't send passwords, keys or anything you wouldn't share by link.
 - **Counted on our server:** how many drafts agents send, how many are opened and how many are sent back. The counts don't say who or which draft.
@@ -61,15 +69,34 @@ The [Privacy page](https://usedraftland.com/privacy/) has the full details.
 - Free for you and for the people you invite.
 - 20 drafts a day from one network.
 - Text only, up to 200,000 characters.
-- Tested with Claude Code.
+- Tested with Claude Code 2.1.358, Codex 0.180 and OpenCode 1.18. We haven't tested other agents.
+
+## Update it
+
+**Claude Code,** in a terminal, then restart Claude Code:
+
+```sh
+claude plugin update draftland@draftland
+```
+
+**Codex and OpenCode,** in a terminal, then start a new session:
+
+```sh
+git -C ~/.agents/skills/draftland-review pull
+```
 
 ## Remove it
 
+**Claude Code,** in a session:
+
 ```text
 /plugin uninstall draftland
+/plugin marketplace remove draftland
 ```
 
-To remove the marketplace entry too, run `/plugin marketplace remove draftland`. Then delete `~/.draftland/reviews/` to remove the saved keys.
+**Codex and OpenCode:** delete the folder `~/.agents/skills/draftland-review`.
+
+Then delete `~/.draftland/reviews/` to remove the saved keys.
 
 Drafts you already sent stay online until you delete them or the 30 days pass.
 
@@ -77,4 +104,4 @@ Drafts you already sent stay online until you delete them or the 30 days pass.
 
 Open an issue here, or write to hello@usedraftland.com.
 
-Made by the team behind [Draftland](https://usedraftland.com/agents/?ref=github). Not affiliated with Anthropic. MIT licence, see [LICENSE](LICENSE).
+Made by the team behind [Draftland](https://usedraftland.com/agents/?ref=github). Not affiliated with Anthropic, OpenAI or OpenCode. MIT licence, see [LICENSE](LICENSE).
