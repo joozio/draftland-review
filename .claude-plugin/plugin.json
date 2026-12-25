@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "draftland",
+  "displayName": "Draftland",
+  "version": "1.0.0",
+  "description": "Send a draft from Claude Code to people for review, and carry on with the version they send back.",
+  "author": { "name": "Draftland", "url": "https://usedraftland.com", "email": "hello@usedraftland.com" },
+  "homepage": "https://usedraftland.com/agents/?ref=github",
+  "repository": "https://github.com/joozio/draftland-review",
+  "license": "MIT",
+  "keywords": ["review", "writing", "feedback", "drafts", "human-in-the-loop"]
+}

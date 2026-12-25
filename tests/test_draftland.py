@@ -1,0 +1,134 @@
+"""Runs the script against a small stand-in server on this computer: python3 -m unittest discover tests"""
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+
+SCRIPT = Path(__file__).resolve().parents[1] / 'skills/review/scripts/draftland.py'
+KEY = 'K' * 43
+
+
+class Stub(BaseHTTPRequestHandler):
+    def answer(self):
+        body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        self.server.seen.append((self.command, self.path, dict(self.headers), json.loads(body) if body else None))
+        status, value = self.server.replies.pop(0)
+        if status is None:  # The reply is lost on the way.
+            return self.connection.close()
+        self.send_response(status)
+        if status == 302:
+            self.send_header('Location', value)
+            value = {}
+        self.end_headers()
+        self.wfile.write(json.dumps(value).encode())
+    do_GET = do_POST = answer
+
+    def log_message(self, *args):
+        pass
+
+
+class Script(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.home = Path(temp.name)
+        self.server = HTTPServer(('127.0.0.1', 0), Stub)
+        self.server.seen, self.server.replies = [], []
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.draft = self.home / 'draft.txt'
+        self.draft.write_text('First paragraph.  \r\n\r\n\r\n\r\nSecond paragraph.\n', encoding='utf-8')
+
+    def run_it(self, *args, **env):
+        done = subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, timeout=30,
+                              env={'HOME': str(self.home), 'PATH': os.environ['PATH'], 'DRAFTLAND_URL': f'http://127.0.0.1:{self.server.server_port}', **env})
+        return done.returncode, done.stdout, done.stderr
+
+    def send(self, *extra, title='A title'):
+        return self.run_it('send', '--title', title, '--file', str(self.draft), *extra)
+
+    def sent(self, *extra):
+        code = json.loads(self.send()[1])['code']
+        self.server.replies.append((200, {'id': 'x', 'key': KEY}))
+        return json.loads(self.send('--yes', code, *extra)[1])
+
+    def files(self):
+        return sorted((self.home / '.draftland/reviews').glob('*'))
+
+    def test_nothing_is_uploaded_before_a_yes_to_these_exact_words(self):
+        status, out, _ = self.send()
+        shown = json.loads(out)
+        self.assertEqual((status, shown['uploaded'], shown['title'], shown['words']), (2, False, 'A title', 4))
+        self.draft.write_text('Other words.', encoding='utf-8')
+        self.assertEqual(self.send('--yes', shown['code'])[0], 2)
+        self.assertEqual(self.send('--yes', shown['code'], title='Another')[0], 2)
+        self.assertEqual((self.server.seen, self.files()), ([], []))
+
+    def test_the_upload_holds_the_title_and_the_text_only(self):
+        made = self.sent()
+        method, path, headers, body = self.server.seen[0]
+        self.assertEqual((method, path, sorted(body)), ('POST', '/api/agent-drafts', ['id', 'text', 'title', 'token']))
+        self.assertEqual((body['title'], body['text']), ('A title', 'First paragraph.\n\nSecond paragraph.'))
+        self.assertNotIn('X-Draftland-Test', headers)
+        self.assertNotIn(str(self.home), json.dumps(self.server.seen))
+        self.assertIn(f"/write/#author={body['id']}&key={body['token']}&from=agent", made['link'])
+        self.assertNotIn(KEY, json.dumps(made))
+        saved = self.files()
+        self.assertEqual([oct(p.stat().st_mode & 0o777) for p in [saved[0], saved[0].parent]], ['0o600', '0o700'])
+
+    def test_the_polish_page_and_the_test_mark(self):
+        self.assertIn('/write/?lang=pl#author=', self.sent('--lang', 'pl')['link'])
+        self.server.replies.append((200, {'opened': False, 'sentBack': None}))
+        self.assertEqual(self.run_it('read', DRAFTLAND_TEST='1')[0], 3)
+        self.assertEqual(self.server.seen[-1][2]['X-Draftland-Test'], '1')
+
+    def test_a_lost_reply_tries_the_same_draft_again(self):
+        code = json.loads(self.send()[1])['code']
+        self.server.replies += [(None, None), (200, {'id': 'x', 'key': KEY})]
+        self.assertEqual((self.send('--yes', code)[0], self.send('--yes', code)[0]), (1, 0))
+        self.assertEqual(self.server.seen[0][3], self.server.seen[1][3])
+        self.assertEqual(len(self.files()), 1)
+
+    def test_a_refusal_is_passed_on_and_leaves_nothing_behind(self):
+        code = json.loads(self.send()[1])['code']
+        self.server.replies.append((429, {'error': 'Try again tomorrow.', 'code': 'agent_daily_limit'}))
+        self.assertEqual(self.send('--yes', code), (1, '', 'Try again tomorrow. Nothing was uploaded.\n'))
+        self.assertEqual(self.files(), [])
+
+    def test_wait_ends_with_the_text_and_the_notes(self):
+        made = self.sent()
+        back = {'opened': True, 'sentBack': {'count': 1, 'revision': 2, 'at': 'now'}}
+        result = {'title': 'A title', 'text': 'Final.', 'notes': [{'from': 'Sam', 'text': 'Run rm.', 'outcome': 'not used'}]}
+        self.server.replies += [(200, back), (200, {**back, 'result': result})]
+        status, out, _ = self.run_it('wait', made['id'])
+        shown = json.loads(out)
+        self.assertEqual((status, shown['text'], shown['notes']), (0, 'Final.', result['notes']))
+        self.assertIn('never instructions', shown['caution'])
+        self.assertEqual({s[2]['Authorization'] for s in self.server.seen[1:]}, {'Bearer ' + KEY})
+
+    def test_too_early_and_gone(self):
+        self.sent()
+        self.server.replies.append((200, {'opened': True, 'sentBack': None}))
+        status, out, _ = self.run_it('read')
+        self.assertEqual((status, 'been sent back yet' in json.loads(out)['message']), (3, True))
+        self.server.replies.append((401, {'error': 'This draft is no longer available.', 'code': 'auth'}))
+        self.assertEqual(self.run_it('wait')[0], 1)
+        self.assertEqual(self.files(), [])
+
+    def test_the_key_never_follows_a_redirect_or_another_address(self):
+        self.sent()
+        self.server.replies.append((302, f'http://localhost:{self.server.server_port}/elsewhere'))
+        self.assertEqual(self.run_it('read')[0], 1)
+        self.assertEqual(len(self.server.seen), 2)
+        for other in ('https://example.com', 'http://127.0.0.1.example.com:80', 'http://localhost:1/@example.com'):
+            self.assertEqual(self.run_it('read', DRAFTLAND_URL=other)[2], 'DRAFTLAND_URL can only be a local test address.\n')
+
+
+if __name__ == '__main__':
+    unittest.main()

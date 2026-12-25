@@ -1,0 +1,13 @@
+{
+  "name": "draftland",
+  "description": "Draftland for Claude Code: people review what your agent writes.",
+  "owner": { "name": "Draftland", "email": "hello@usedraftland.com" },
+  "plugins": [
+    {
+      "name": "draftland",
+      "source": "./",
+      "description": "Send a draft from Claude Code to people for review, and carry on with the version they send back.",
+      "category": "productivity"
+    }
+  ]
+}
