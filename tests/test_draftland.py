@@ -101,6 +101,16 @@ class Script(unittest.TestCase):
         self.assertEqual(self.send('--yes', code), (1, '', 'Try again tomorrow. Nothing was uploaded.\n'))
         self.assertEqual(self.files(), [])
 
+    def test_a_server_error_never_claims_nothing_was_uploaded(self):
+        code = json.loads(self.send()[1])['code']
+        self.server.replies += [(502, {}), (429, {'error': 'Too many requests.'}), (200, {'id': 'x', 'key': KEY})]
+        for expected in ("Couldn't reach Draftland. Check the connection and try again.\n", 'Too many requests.\n'):
+            self.assertEqual(self.send('--yes', code), (1, '', expected))
+            self.assertEqual(len(self.files()), 1)
+        self.assertEqual(self.send('--yes', code)[0], 0)
+        self.assertEqual(len({s[3]['id'] for s in self.server.seen}), 1)
+        self.assertNotIn('First paragraph', self.files()[0].read_text(encoding='utf-8'))
+
     def test_wait_ends_with_the_text_and_the_notes(self):
         made = self.sent()
         back = {'opened': True, 'sentBack': {'count': 1, 'revision': 2, 'at': 'now'}}

@@ -9,10 +9,12 @@ Use it for anything people will read: a launch post, a proposal, release notes, 
 In a Claude Code session:
 
 ```text
-/plugin install joozio/draftland-review
+/plugin install draftland --marketplace joozio/draftland-review
 ```
 
-This needs Claude Code 2.1.337 or later and installs without asking again, so read the code first if you like. It's one skill and one Python script that uses only the standard library (Python 3.9 or later).
+This needs Claude Code 2.1.275 or later. If it asks you to add the marketplace, press `y`. If it asks where to install, press Enter for "Install for you".
+
+You can read the code first. It's one skill and one Python script that uses only the standard library (Python 3.9 or later).
 
 ## Use it
 
@@ -43,9 +45,11 @@ Notes come from other people, so the skill tells the agent to treat them as info
 ## What it sends, and where
 
 - **Sent:** the title and the text you approved, to `https://usedraftland.com`. Nothing else from your conversation or your files.
+- **Added by the script:** its name and version (`draftland-review/1.0.0`) on every request, and a random ID and key it makes for each draft. To check for the result and read it, it sends that ID and the read key Draftland gave it.
 - **While waiting:** the script asks the same address every 30 seconds whether you've sent the draft back. It stops after 2 hours.
-- **On your computer:** the script keeps each draft's private key in its own file under `~/.draftland/reviews/`, readable only by you, so it can read the result. It connects to no other service and collects no statistics.
-- **On our server:** the draft is stored in Frankfurt, Germany. It isn't encrypted at rest. Anyone who has the link can read it, so don't send passwords, keys or anything you wouldn't share by link.
+- **On your computer:** the script keeps one file for each draft under `~/.draftland/reviews/`, readable only by you. It holds the title, the review link, the read key, the language, the time, a short code made from the title and text, and a count of the times you've sent the draft back. It never holds the text. The script connects to no other service.
+- **On our server:** the draft is stored in Frankfurt, Germany, on storage our hosting provider encrypts. Draftland doesn't add its own encryption yet. Anyone who has the link can read it, so don't send passwords, keys or anything you wouldn't share by link.
+- **Counted on our server:** how many drafts agents send, how many are opened and how many are sent back. The counts don't say who or which draft.
 - **Deletion:** we delete the shared draft after 30 days without a change, unless you save it to your account with Premium.
 
 Open the link yourself before you share anything. The first browser to open it becomes the draft's owner, and every other browser opens it as a reviewer. To invite people, use Share inside the draft and send them that link.
@@ -65,7 +69,7 @@ The [Privacy page](https://usedraftland.com/privacy/) has the full details.
 /plugin uninstall draftland
 ```
 
-Then delete `~/.draftland/reviews/` to remove the saved keys.
+To remove the marketplace entry too, run `/plugin marketplace remove draftland`. Then delete `~/.draftland/reviews/` to remove the saved keys.
 
 Drafts you already sent stay online until you delete them or the 30 days pass.
 

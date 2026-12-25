@@ -144,10 +144,14 @@ def send(args):
     try:
         draft['key'] = call('POST', '/api/agent-drafts', body={'id': draft['id'], 'token': draft['token'], 'title': title, 'text': text})['key']
     except Refused as error:
-        if error.status:  # Draftland answered no. Without an answer the draft may exist, so its ID stays for the next try.
+        if 400 <= error.status < 500 and not draft.get('tried'):  # Draftland answered no.
             (HOME / (draft['id'] + '.json')).unlink()
             raise Refused(str(error) + ' Nothing was uploaded.', error.status) from None
+        # No answer, or a server error: the draft may exist, so its ID stays and the next try can't make a second one.
+        draft['tried'] = True
+        store(draft)
         raise
+    draft.pop('tried', None)
     store(draft)
     print(json.dumps({'uploaded': True, 'id': draft['id'], 'title': title, 'link': link(draft)}, ensure_ascii=False, indent=2))
     return 0

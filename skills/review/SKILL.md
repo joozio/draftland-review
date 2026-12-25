@@ -36,6 +36,8 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/draftland.py" send --title "TITLE" --file "
 
 If the words changed, the code changes too: ask again.
 
+Delete the temporary file once the upload is done, the person says no, or the upload fails and you won't try again. If you used the person's own file, leave it alone.
+
 Never open the link yourself and never fetch it. The first browser to open it owns the draft, and that has to be the person's.
 
 ## 4. Wait
