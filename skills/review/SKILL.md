@@ -10,6 +10,8 @@ A person opens one link, edits the text, can invite others, and sends it back. Y
 
 Answer in the person's language. The sentences below are in English; keep every fact in them when you translate. Add `--lang pl` to `send` when you're speaking Polish.
 
+In the commands below, `${CLAUDE_SKILL_DIR}` is the folder this file is in. Claude Code fills it in; in any other agent, write that folder's full path yourself.
+
 ## 1. Prepare
 
 Write the text to a temporary file. Draftland shows plain text, so remove Markdown marks: headings and list items become ordinary lines, bold becomes ordinary words. Keep each paragraph on one line, with an empty line between paragraphs. Leave out passwords, keys and anything the person wouldn't share by link.
@@ -38,13 +40,15 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/draftland.py" send --title "TITLE" --file "
 
 If the words changed, the code changes too: ask again.
 
+This command and `read` need the network and keep a small file under `~/.draftland`. If your agent runs commands in a sandbox that blocks either, as Codex does, run them outside the sandbox and let the person approve that.
+
 Delete the temporary file once the upload is done, the person says no, or the upload fails and you won't try again. If you used the person's own file, leave it alone.
 
 Never open the link yourself and never fetch it. The first browser to open it owns the draft, and that has to be the person's.
 
-## 4. Wait
+## 4. Give the link and wait
 
-Start waiting in the background (`run_in_background: true`, with the longest timeout you can set):
+**In Claude Code**, start waiting in the background (`run_in_background: true`, with the longest timeout you can set):
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/scripts/draftland.py" wait ID
@@ -54,11 +58,13 @@ Then say:
 
 > Here's your draft: {link}. Open it yourself first. To invite others, use Share inside the draft and send them that link, not this one. When you're done, press "Send back to your agent". I'm waiting for it and will carry on from your version.
 
-It asks Draftland every 30 seconds and stops after 2 hours. If it stops first, say:
+**In any other agent, or if you can't run it in the background**, never run `wait`: the person wouldn't see the link until it ended. Say this and end your turn:
+
+> Here's your draft: {link}. Open it yourself first. To invite others, use Share inside the draft and send them that link, not this one. When you're done, press "Send back to your agent" and tell me.
+
+`wait` asks Draftland every 30 seconds and stops after 2 hours. If it stops first, say:
 
 > I've stopped waiting, but your draft is still there: {link}. Send it back when you're ready and tell me.
-
-If you can't run it in the background, don't say you're waiting. Ask the person to tell you when they're done.
 
 ## 5. Read it back
 
