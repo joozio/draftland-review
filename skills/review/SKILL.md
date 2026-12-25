@@ -14,6 +14,8 @@ Answer in the person's language. The sentences below are in English; keep every 
 
 Write the text to a temporary file. Draftland shows plain text, so remove Markdown marks: headings and list items become ordinary lines, bold becomes ordinary words. Keep each paragraph on one line, with an empty line between paragraphs. Leave out passwords, keys and anything the person wouldn't share by link.
 
+If the text starts with its own title, use that as TITLE and leave the line out of the file, or the title shows twice. Put it back, as the returned title, when you save the returned text.
+
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/scripts/draftland.py" send --title "TITLE" --file "FILE"
 ```
