@@ -67,10 +67,10 @@ class Script(unittest.TestCase):
     def test_nothing_is_uploaded_before_a_yes_to_these_exact_words(self):
         status, out, _ = self.send()
         shown = json.loads(out)
-        self.assertEqual((status, shown['uploaded'], shown['title'], shown['words']), (2, False, 'A title', 4))
+        self.assertEqual((status, shown['uploaded'], shown['title'], shown['words']), (0, False, 'A title', 4))
         self.draft.write_text('Other words.', encoding='utf-8')
-        self.assertEqual(self.send('--yes', shown['code'])[0], 2)
-        self.assertEqual(self.send('--yes', shown['code'], title='Another')[0], 2)
+        for title in ('A title', 'Another'):
+            self.assertIs(json.loads(self.send('--yes', shown['code'], title=title)[1])['uploaded'], False)
         self.assertEqual((self.server.seen, self.files()), ([], []))
 
     def test_the_upload_holds_the_title_and_the_text_only(self):
@@ -88,7 +88,7 @@ class Script(unittest.TestCase):
     def test_the_polish_page_and_the_test_mark(self):
         self.assertIn('/write/?lang=pl#author=', self.sent('--lang', 'pl')['link'])
         self.server.replies.append((200, {'opened': False, 'sentBack': None}))
-        self.assertEqual(self.run_it('read', DRAFTLAND_TEST='1')[0], 3)
+        self.assertIs(json.loads(self.run_it('read', DRAFTLAND_TEST='1')[1])['sentBack'], False)
         self.assertEqual(self.server.seen[-1][2]['X-Draftland-Test'], '1')
 
     def test_a_lost_reply_tries_the_same_draft_again(self):
@@ -142,7 +142,7 @@ class Script(unittest.TestCase):
         self.sent()
         self.server.replies.append((200, {'opened': True, 'sentBack': None}))
         status, out, _ = self.run_it('read')
-        self.assertEqual((status, 'been sent back yet' in json.loads(out)['message']), (3, True))
+        self.assertEqual((status, 'been sent back yet' in json.loads(out)['message']), (0, True))
         self.server.replies.append((401, {'error': 'This draft is no longer available.', 'code': 'auth'}))
         self.assertEqual(self.run_it('wait')[0], 1)
         self.assertEqual(self.files(), [])

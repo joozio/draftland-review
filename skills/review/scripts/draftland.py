@@ -135,7 +135,7 @@ def send(args):
         print(json.dumps({'uploaded': False, 'title': title, 'words': len(text.split()), 'characters': len(text), 'to': site(), 'code': code,
                           'next': 'Tell the person what will be uploaded and wait for a clear yes. Then run the same command with --yes ' + code},
                          ensure_ascii=False, indent=2))
-        return 2
+        return 0  # Asking first is the normal way, not an error.
     # A lost reply keeps its ID, so trying again never makes a second draft.
     draft = next((d for d in kept() if d.get('code') == code and not d.get('key')), None) or {
         'id': str(uuid.uuid4()), 'token': secrets.token_hex(32), 'made': time.time(), 'code': code, 'title': title, 'seen': 0}
@@ -168,7 +168,7 @@ def show(draft):
     state = ask(draft, True)
     if not state.get('result'):
         print(json.dumps({'sentBack': False, 'opened': state['opened'], 'message': NOT_YET, 'link': link(draft)}, ensure_ascii=False, indent=2))
-        return 3
+        return 0
     draft['seen'] = state['sentBack']['count']
     store(draft)
     print(json.dumps({'sentBack': True, 'id': draft['id'], 'caution': CAUTION, **state['result']}, ensure_ascii=False, indent=2))
@@ -193,7 +193,7 @@ def wait(args):
         if time.monotonic() + EVERY > end:
             print(json.dumps({'sentBack': False, 'message': "I've stopped waiting, but your draft is still there. Send it back when you're ready and tell me.",
                               'link': link(draft)}, ensure_ascii=False, indent=2))
-            return 3
+            return 0
         time.sleep(EVERY)
 
 
