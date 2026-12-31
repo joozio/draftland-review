@@ -28,9 +28,11 @@ Then start a new session. Codex may ask for permission to use the network when i
 
 ## Use it
 
-Ask in your own words:
+Ask in your own words. Three examples:
 
-> Send this draft for review in Draftland.
+- "Send this draft for review in Draftland."
+- "Write the release notes for this version, then send them for review in Draftland before you save them."
+- "My Draftland review is done. Use my version for the email."
 
 In Claude Code you can also type `/draftland:review`.
 
@@ -55,7 +57,7 @@ Notes come from other people, so the skill tells the agent to treat them as info
 ## What it sends, and where
 
 - **Sent:** the title and the text you approved, to `https://usedraftland.com`. Nothing else from your conversation or your files.
-- **Added by the script:** its name and version (`draftland-review/1.0.0`) on every request, and a random ID and key it makes for each draft. To check for the result and read it, it sends that ID and the read key Draftland gave it.
+- **Added by the script:** its name and version (`draftland-review/1.0.3`) on every request, and a random ID and key it makes for each draft. To check for the result and read it, it sends that ID and the read key Draftland gave it.
 - **While waiting (Claude Code only):** the script asks the same address every 30 seconds whether you've sent the draft back. It stops after 2 hours.
 - **On your computer:** the script keeps one file for each draft under `~/.draftland/reviews/`, readable only by you. It holds the title, the review link, the read key, the language, the time, a short code made from the title and text, and a count of the times you've sent the draft back. It never holds the text. The script connects to no other service.
 - **On our server:** the draft is stored in Frankfurt, Germany, on storage our hosting provider encrypts. Draftland doesn't add its own encryption yet. Anyone who has the link can read it, so don't send passwords, keys or anything you wouldn't share by link.

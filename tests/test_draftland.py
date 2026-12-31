@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -63,6 +64,14 @@ class Script(unittest.TestCase):
 
     def files(self):
         return sorted((self.home / '.draftland/reviews').glob('*'))
+
+    def test_the_script_the_plugin_and_the_readme_name_one_version(self):
+        root = SCRIPT.parents[3]
+        version = json.loads((root / '.claude-plugin/plugin.json').read_text(encoding='utf-8'))['version']
+        self.assertEqual(self.run_it('--version')[1].strip(), version)
+        self.assertEqual(set(re.findall(r'draftland-review/(\d[\d.]*)', (root / 'README.md').read_text(encoding='utf-8'))), {version})
+        self.sent()
+        self.assertEqual(self.server.seen[0][2]['User-Agent'], 'draftland-review/' + version)
 
     def test_nothing_is_uploaded_before_a_yes_to_these_exact_words(self):
         status, out, _ = self.send()

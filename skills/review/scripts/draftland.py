@@ -24,7 +24,7 @@ import urllib.parse
 import urllib.request
 import uuid
 
-VERSION = '1.0.0'
+VERSION = '1.0.3'
 SITE = 'https://usedraftland.com'
 HOME = Path.home() / '.draftland' / 'reviews'
 EVERY, LIMIT = 30, 2 * 60 * 60
