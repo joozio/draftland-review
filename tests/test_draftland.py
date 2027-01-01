@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -72,6 +73,39 @@ class Script(unittest.TestCase):
         self.assertEqual(set(re.findall(r'draftland-review/(\d[\d.]*)', (root / 'README.md').read_text(encoding='utf-8'))), {version})
         self.sent()
         self.assertEqual(self.server.seen[0][2]['User-Agent'], 'draftland-review/' + version)
+
+    def test_a_blocked_address_and_a_lost_connection_say_different_things(self):
+        class Proxy(BaseHTTPRequestHandler):
+            def do_CONNECT(self):
+                asked.append(self.path)
+                self.send_response(answers.pop(0))
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+        asked, answers = [], [403, 502, 407]
+        proxy = HTTPServer(('127.0.0.1', 0), Proxy)
+        self.addCleanup(proxy.server_close)
+        self.addCleanup(proxy.shutdown)
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        code = json.loads(self.send()[1])['code']
+
+        def upload(port):  # The real address, through a proxy on this computer that never lets anything out.
+            return self.run_it('send', '--title', 'A title', '--file', str(self.draft), '--yes', code, DRAFTLAND_URL='',
+                               https_proxy=f'http://127.0.0.1:{port}', no_proxy='')
+        with socket.socket() as free:
+            free.bind(('127.0.0.1', 0))
+            nobody = free.getsockname()[1]
+        blocked = ("The network settings here don't allow usedraftland.com. Add it to the allowed websites in your settings, "
+                   "or ask your organization's owner to, then try again.\n")
+        lost = "Couldn't reach Draftland. Check the connection and try again.\n"
+        self.assertEqual(upload(proxy.server_port), (1, '', blocked))
+        for port in (proxy.server_port, proxy.server_port, nobody):
+            self.assertEqual(upload(port), (1, '', lost))
+        self.assertEqual(asked, ['usedraftland.com:443'] * 3)
+        # A refusal by Draftland itself keeps its own sentence.
+        self.server.replies.append((403, {'error': 'Draftland says no.'}))
+        self.assertEqual(self.send('--yes', code)[2], 'Draftland says no.\n')
 
     def test_nothing_is_uploaded_before_a_yes_to_these_exact_words(self):
         status, out, _ = self.send()

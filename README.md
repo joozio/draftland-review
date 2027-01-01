@@ -73,7 +73,8 @@ The [Privacy page](https://usedraftland.com/privacy/) has the full details.
 - Free for you and for the people you invite.
 - 20 drafts a day from one network.
 - Text only, up to 200,000 characters.
-- Tested with Claude Code 2.1.358, Codex 0.180 and OpenCode 1.18. We haven't tested other agents.
+- Tested with Claude Code 2.1.358, Codex 0.180 and OpenCode 1.18. We haven't tested any others.
+- **Claude chat:** Claude can't reach Draftland there until you allow it. On Pro, Max and Ultra, add `usedraftland.com` to the allowed websites under Settings > Capabilities. On Team and Enterprise, an owner has to add it. On Free, it doesn't work. When you've sent the draft back, tell Claude: "My Draftland review is done." We haven't tested Cowork in the desktop app.
 
 ## Update it
 
